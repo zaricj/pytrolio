@@ -1459,7 +1459,15 @@ class Console(QObject):
 # Account page (in-process login through pytr's API)
 # ============================================================================
 
+def _ensure_pytr_dir() -> None:
+    # pytr's API saves cookies to ~/.pytr/cookies.<phone>.txt but (unlike its CLI)
+    # never creates the folder, so MozillaCookieJar.save() fails with ENOENT.
+    PYTR_DIR.mkdir(parents=True, exist_ok=True)
+
+
 def _auth_start(phone, pin, remember, v2, waf):
+    if remember:
+        _ensure_pytr_dir()
     api = TradeRepublicApi(phone_no=phone, pin=pin, save_cookies=remember,
                            waf_token=waf, use_v2_login=v2)
     if api.resume_websession():
@@ -1495,7 +1503,7 @@ def read_stored_credentials() -> tuple[str, str] | None:
 
 
 def store_credentials(phone: str, pin: str) -> None:
-    PYTR_DIR.mkdir(parents=True, exist_ok=True)
+    _ensure_pytr_dir()
     CREDENTIALS_FILE.write_text(f"{phone}\n{pin}\n", encoding="utf-8", newline="\n")
     try:
         os.chmod(CREDENTIALS_FILE, 0o600)
